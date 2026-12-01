@@ -207,6 +207,42 @@ function ensure_operational_schema(DatabaseConnection $db): void {
     }
 }
 
+function ensure_api_schema_once(DatabaseConnection $db): void {
+    $cacheKey = hash('sha256', implode("\0", [
+        DB_DRIVER,
+        DB_HOST,
+        (string)DB_PORT,
+        DB_NAME,
+        DB_USER,
+        (string)(filemtime(__FILE__) ?: 0),
+    ]));
+    $cachePath = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'menu-api-schema-' . $cacheKey;
+    if (is_file($cachePath)) return;
+
+    $lock = fopen($cachePath . '.lock', 'c');
+    if ($lock === false) {
+        throw new RuntimeException('No se pudo preparar la verificación del esquema de la base de datos.');
+    }
+    if (!flock($lock, LOCK_EX)) {
+        fclose($lock);
+        throw new RuntimeException('No se pudo bloquear la verificación del esquema de la base de datos.');
+    }
+
+    try {
+        if (is_file($cachePath)) return;
+        ensure_user_security_schema($db);
+        ensure_live_event_schema($db);
+        ensure_operational_schema($db);
+        ensure_catalog_photo_schema($db);
+        if (!touch($cachePath)) {
+            error_log('MENU: no se pudo guardar el marcador de esquema; las siguientes solicitudes volverán a verificarlo.');
+        }
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+}
+
 function database_datetime(string $value): string {
     try {
         return (new DateTimeImmutable($value))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
@@ -600,12 +636,7 @@ function delete_brand_favicon(?string $favicon): void {
 
 try {
     $mysqli = db();
-    ensure_user_security_schema($mysqli);
-    ensure_live_event_schema($mysqli);
-    ensure_operational_schema($mysqli);
-    if (in_array($action, ['public','dishes','save_dish','delete_dish','backup_export','backup_export_sql','backup_restore'], true)) {
-        ensure_catalog_photo_schema($mysqli);
-    }
+    ensure_api_schema_once($mysqli);
 
     if (in_array($action, ['backup_export','backup_export_sql','backup_restore'], true)) {
         platform_backup_handle($mysqli, (string)$action, (string)$method);

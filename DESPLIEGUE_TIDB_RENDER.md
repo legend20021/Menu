@@ -113,9 +113,15 @@ Confirma que las tablas existen y que el seed incluye categorías, platos, mesas
 
 ## 8. Preparar fotos y logos subidos
 
-El sistema de archivos de Render es efímero por defecto. Las fotos y logos que se suban al contenedor pueden desaparecer al reiniciar o desplegar de nuevo. Render ofrece discos persistentes para ciertos planes, pero el código actual guarda archivos dentro de `imagenes/`; montar un disco directamente sobre esa carpeta puede ocultar las imágenes incluidas con la aplicación.
+### Cargar fotos desde la aplicación
 
-Hasta adaptar el almacenamiento y verificar el montaje persistente, evita depender de fotos o logos subidos para producción. No asumas que la conexión a TiDB guarda esos archivos: TiDB solo almacena las rutas y los datos de la aplicación.
+El administrador del restaurante puede iniciar sesión, abrir **Carta y configuración → Platos** y elegir **Nuevo plato** o **Editar**. En **Fotos del plato**, pulsa **Agregar fotos**, selecciona una imagen de portada y guarda el plato. Se admiten JPG, PNG y WebP; hasta 8 MB por imagen, 15 MB por carga y cinco fotos por plato. Solo los roles de administrador y superadministrador pueden guardar fotos; el cliente que escanea el QR consulta la carta, pero no sube imágenes.
+
+### Persistencia necesaria para producción
+
+La aplicación guarda el archivo en `imagenes/platos/catalogo/` y TiDB conserva su ruta. El sistema de archivos de Render es efímero por defecto, así que las fotos y logos subidos al contenedor pueden desaparecer al reiniciar o desplegar de nuevo. **No uses la carga de fotos con datos reales de un restaurante hasta configurar almacenamiento persistente.**
+
+Hay que adaptar y probar la aplicación con un disco persistente de Render o almacenamiento de objetos compatible con S3. No montes un disco directamente sobre toda la carpeta `imagenes/`: puede ocultar las imágenes incluidas con la aplicación. La alternativa y su configuración deben elegirse según el plan de Render y el proveedor disponible; TiDB no almacena los archivos.
 
 ## Ejemplos de sugerencias
 

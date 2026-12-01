@@ -4014,7 +4014,7 @@ data-topic="mesa-dorada-250y0c4c5h29083z" data-money-format="${{amount_with_comm
           </template><section class="mt-5 border-t border-on-surface/10 pt-4" aria-labelledby="pair-title">
               <h3 id="pair-title" data-brand-copy="pairTitle" class="text-base font-semibold leading-tight text-on-surface">Acompáñalo con</h3>
               <p data-brand-copy="pairDescription" class="mt-0.5 text-[0.8125rem] text-on-surface/65">Lo que mejor marida con tu selección.</p>
-              <div class="-mx-4 mt-2.5 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"><button type="button" commandfor="dish-s13" command="show-modal" class="flex w-[13.5rem] shrink-0 snap-start items-center gap-2.5 rounded-[16px] bg-white p-2 text-start text-on-surface ring-1 ring-on-surface/8 hover:ring-on-surface/25">
+              <div class="-mx-4 mt-2.5 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"><button type="button" data-pair-dish-name="Vino blanco de la casa" commandfor="dish-s13" command="show-modal" class="flex w-[13.5rem] shrink-0 snap-start items-center gap-2.5 rounded-[16px] bg-white p-2 text-start text-on-surface ring-1 ring-on-surface/8 hover:ring-on-surface/25">
                     <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" data-src="__IMG__mar-vino-blanco.jpg" loading="lazy" alt="" sizes="48px" class="size-12 shrink-0 rounded-[12px] object-cover" width="600" height="600">
                     <span class="flex min-w-0 flex-1 flex-col">
                       <span class="truncate text-sm font-semibold leading-snug">Vino blanco de la casa</span>
@@ -4024,7 +4024,7 @@ data-topic="mesa-dorada-250y0c4c5h29083z" data-money-format="${{amount_with_comm
   <path d="M5 12h14M12 5v14"/>
 </svg>
 </span></span>
-                  </button><button type="button" commandfor="dish-s14" command="show-modal" class="flex w-[13.5rem] shrink-0 snap-start items-center gap-2.5 rounded-[16px] bg-white p-2 text-start text-on-surface ring-1 ring-on-surface/8 hover:ring-on-surface/25">
+                  </button><button type="button" data-pair-dish-name="Vino tinto de la casa" commandfor="dish-s14" command="show-modal" class="flex w-[13.5rem] shrink-0 snap-start items-center gap-2.5 rounded-[16px] bg-white p-2 text-start text-on-surface ring-1 ring-on-surface/8 hover:ring-on-surface/25">
                     <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" data-src="__IMG__mar-vino-tinto.jpg" loading="lazy" alt="" sizes="48px" class="size-12 shrink-0 rounded-[12px] object-cover" width="600" height="600">
                     <span class="flex min-w-0 flex-1 flex-col">
                       <span class="truncate text-sm font-semibold leading-snug">Vino tinto de la casa</span>
@@ -4034,7 +4034,7 @@ data-topic="mesa-dorada-250y0c4c5h29083z" data-money-format="${{amount_with_comm
   <path d="M5 12h14M12 5v14"/>
 </svg>
 </span></span>
-                  </button><button type="button" commandfor="dish-s12" command="show-modal" class="flex w-[13.5rem] shrink-0 snap-start items-center gap-2.5 rounded-[16px] bg-white p-2 text-start text-on-surface ring-1 ring-on-surface/8 hover:ring-on-surface/25">
+                  </button><button type="button" data-pair-dish-name="Spritz mediterráneo" commandfor="dish-s12" command="show-modal" class="flex w-[13.5rem] shrink-0 snap-start items-center gap-2.5 rounded-[16px] bg-white p-2 text-start text-on-surface ring-1 ring-on-surface/8 hover:ring-on-surface/25">
                     <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" data-src="__IMG__mar-spritz.jpg" loading="lazy" alt="" sizes="48px" class="size-12 shrink-0 rounded-[12px] object-cover" width="600" height="600">
                     <span class="flex min-w-0 flex-1 flex-col">
                       <span class="truncate text-sm font-semibold leading-snug">Spritz mediterráneo</span>
@@ -4044,7 +4044,7 @@ data-topic="mesa-dorada-250y0c4c5h29083z" data-money-format="${{amount_with_comm
   <path d="M5 12h14M12 5v14"/>
 </svg>
 </span></span>
-                  </button><button type="button" commandfor="dish-s11" command="show-modal" class="flex w-[13.5rem] shrink-0 snap-start items-center gap-2.5 rounded-[16px] bg-white p-2 text-start text-on-surface ring-1 ring-on-surface/8 hover:ring-on-surface/25">
+                  </button><button type="button" data-pair-dish-name="Limonada de hierbabuena" commandfor="dish-s11" command="show-modal" class="flex w-[13.5rem] shrink-0 snap-start items-center gap-2.5 rounded-[16px] bg-white p-2 text-start text-on-surface ring-1 ring-on-surface/8 hover:ring-on-surface/25">
                     <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" data-src="__IMG__mar-limonada.jpg" loading="lazy" alt="" sizes="48px" class="size-12 shrink-0 rounded-[12px] object-cover" width="600" height="600">
                     <span class="flex min-w-0 flex-1 flex-col">
                       <span class="truncate text-sm font-semibold leading-snug">Limonada de hierbabuena</span>
@@ -7544,7 +7544,7 @@ class OrderList extends HTMLElement {
     const opts = { signal: this.#ac.signal };
     this.#items = this.#load();
     document.addEventListener('order-list:add', (event) => this.#add(event.detail), opts);
-    document.addEventListener('mesa:catalog-ready', (event) => this.#catalogChanged(event.detail), opts);
+    window.addEventListener('mesa:catalog-ready', (event) => this.#catalogChanged(event.detail), opts);
     document.addEventListener('table-session:change', (event) => {
       if (event.detail?.cleared) {
         if (event.detail.table) delete this.#latest[event.detail.table];
@@ -7584,6 +7584,12 @@ class OrderList extends HTMLElement {
   #catalogChanged(data) {
     if (!Array.isArray(data?.dishes)) return;
     this.#visibleDishes = new Set(data.dishes.map((dish) => String(dish.id)));
+    const dishesByName = new Map(data.dishes.map((dish) => [String(dish.name || '').trim().toLocaleLowerCase(), dish]));
+    this.querySelectorAll('[data-pair-dish-name]').forEach((button) => {
+      const dish = dishesByName.get(button.dataset.pairDishName.trim().toLocaleLowerCase());
+      button.hidden = !dish;
+      if (dish) button.setAttribute('commandfor', `dish-${dish.id}`);
+    });
     const visibleItems = this.#filterVisible(this.#items);
     if (visibleItems.length !== this.#items.length) {
       this.#items = visibleItems;
