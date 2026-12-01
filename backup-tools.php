@@ -55,12 +55,7 @@ function platform_backup_columns(DatabaseConnection $db, string $table): array {
 }
 
 function platform_backup_collect(DatabaseConnection $db): array {
-    if (DB_DRIVER === 'pgsql') {
-        $db->begin_transaction();
-        $db->query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
-    } else {
-        $db->query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
-    }
+    $db->query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
     try {
         $tables = [];
         foreach (platform_backup_tables() as $table) {
@@ -83,40 +78,24 @@ function platform_backup_collect(DatabaseConnection $db): array {
 function platform_backup_sql(DatabaseConnection $db, array $payload): string {
     $sql = "-- Respaldo de estructura y datos de MENU; incluye cuentas y reservas.\n";
     $sql .= "-- Guarda este archivo en un lugar privado.\n";
-    if (DB_DRIVER === 'pgsql') {
-        $schema = file_get_contents(__DIR__ . '/database.postgresql.sql');
-        if (!is_string($schema)) throw new RuntimeException('No se pudo leer el esquema PostgreSQL para el respaldo.');
-        foreach (array_filter(array_map('trim', explode(';', $schema))) as $statement) {
-            if (preg_match('/^CREATE\s+(?:TABLE|INDEX)\b/i', $statement)) $sql .= $statement . ";\n";
+    foreach (platform_backup_tables() as $table) {
+        $result = $db->query('SHOW CREATE TABLE `' . $table . '`');
+        $create = $result->fetch_row()[1] ?? '';
+        $prefix = 'CREATE TABLE `' . $table . '`';
+        if (!is_string($create) || !str_starts_with($create, $prefix)) {
+            throw new RuntimeException('No se pudo incluir la estructura de la tabla ' . $table . '.');
         }
-        $sql .= "CREATE OR REPLACE FUNCTION mesa_dorada_touch_updated_at() RETURNS trigger\n" .
-            "LANGUAGE plpgsql AS \$\$ BEGIN NEW.updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'UTC'; RETURN NEW; END; \$\$;\n";
-        foreach (['dishes', 'reservations', 'settings'] as $table) {
-            $sql .= 'DROP TRIGGER IF EXISTS ' . $table . '_touch_updated_at ON ' . $table . ";\n";
-            $sql .= 'CREATE TRIGGER ' . $table . '_touch_updated_at BEFORE UPDATE ON ' . $table .
-                ' FOR EACH ROW EXECUTE FUNCTION mesa_dorada_touch_updated_at();' . "\n";
-        }
-    } else {
-        foreach (platform_backup_tables() as $table) {
-            $result = $db->query('SHOW CREATE TABLE `' . $table . '`');
-            $create = $result->fetch_row()[1] ?? '';
-            $prefix = 'CREATE TABLE `' . $table . '`';
-            if (!is_string($create) || !str_starts_with($create, $prefix)) {
-                throw new RuntimeException('No se pudo incluir la estructura de la tabla ' . $table . '.');
-            }
-            $create = 'CREATE TABLE IF NOT EXISTS `' . $table . '`' . substr($create, strlen($prefix));
-            $sql .= $create . ";\n";
-        }
+        $create = 'CREATE TABLE IF NOT EXISTS `' . $table . '`' . substr($create, strlen($prefix));
+        $sql .= $create . ";\n";
     }
-    $sql .= DB_DRIVER === 'pgsql' ? "BEGIN;\n" : "SET FOREIGN_KEY_CHECKS=0;\nSTART TRANSACTION;\n";
+    $sql .= "SET FOREIGN_KEY_CHECKS=0;\nSTART TRANSACTION;\n";
     foreach (platform_backup_delete_order() as $table) {
-        $sql .= 'DELETE FROM ' . (DB_DRIVER === 'pgsql' ? '"' . $table . '"' : '`' . $table . '`') . ";\n";
+        $sql .= 'DELETE FROM `' . $table . "`;\n";
     }
     foreach (platform_backup_tables() as $table) {
         $columns = platform_backup_columns($db, $table);
-        $quote = DB_DRIVER === 'pgsql' ? '"' : '`';
-        $columnSql = implode(',', array_map(static fn($column) => $quote . $column . $quote, $columns));
-        $tableSql = $quote . $table . $quote;
+        $columnSql = implode(',', array_map(static fn($column) => '`' . $column . '`', $columns));
+        $tableSql = '`' . $table . '`';
         foreach ($payload['tables'][$table] as $row) {
             $values = [];
             foreach ($columns as $column) {
@@ -126,14 +105,7 @@ function platform_backup_sql(DatabaseConnection $db, array $payload): string {
             $sql .= 'INSERT INTO ' . $tableSql . ' (' . $columnSql . ') VALUES (' . implode(',', $values) . ");\n";
         }
     }
-    if (DB_DRIVER === 'pgsql') {
-        foreach (['users','categories','dishes','allergens','dish_options','dish_addons','restaurant_tables','reservations','table_orders','events'] as $table) {
-            $sql .= "SELECT setval(pg_get_serial_sequence('" . $table . "','id'), COALESCE(MAX(id),1), MAX(id) IS NOT NULL) FROM \"" . $table . "\";\n";
-        }
-        $sql .= "COMMIT;\n";
-    } else {
-        $sql .= "COMMIT;\nSET FOREIGN_KEY_CHECKS=1;\n";
-    }
+    $sql .= "COMMIT;\nSET FOREIGN_KEY_CHECKS=1;\n";
 
     $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     if (!is_string($json)) throw new RuntimeException('No se pudo preparar el contenido del respaldo.');
@@ -452,11 +424,6 @@ function platform_backup_restore(DatabaseConnection $db, array $payload, array $
                 $stmt->execute();
             }
             $stmt->close();
-        }
-        if (DB_DRIVER === 'pgsql') {
-            foreach (['users','categories','dishes','allergens','dish_options','dish_addons','restaurant_tables','reservations','table_orders','events'] as $table) {
-                $db->query("SELECT setval(pg_get_serial_sequence('" . $table . "','id'), COALESCE(MAX(id),1), MAX(id) IS NOT NULL) FROM " . $table);
-            }
         }
         platform_backup_restore_media($media, $previousFiles);
         $db->commit();

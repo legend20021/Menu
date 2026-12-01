@@ -548,6 +548,17 @@ function delete_catalog_photo(?string $photo): void {
     if (is_file($path) && !unlink($path)) error_log('Mesa Dorada: no se pudo borrar la imagen ' . $photo);
 }
 
+function delete_catalog_photo_if_unused(DatabaseConnection $db, ?string $photo): void {
+    if (!$photo || !preg_match('~^imagenes/platos/catalogo/[a-f0-9]{32}\.(jpg|png|webp)$~', $photo)) return;
+    $check = $db->prepare('SELECT
+        (SELECT COUNT(*) FROM dishes WHERE photo=?) +
+        (SELECT COUNT(*) FROM dish_photos WHERE photo=?) AS references_count');
+    $check->bind_param('ss', $photo, $photo);
+    $check->execute();
+    $result = $check->get_result()->fetch_assoc();
+    if ((int)($result['references_count'] ?? 0) === 0) delete_catalog_photo($photo);
+}
+
 function read_brand_config(DatabaseConnection $db): array {
     $stmt = $db->prepare("SELECT setting_value FROM settings WHERE setting_key='brand_config' LIMIT 1");
     $stmt->execute();
@@ -2141,8 +2152,8 @@ try {
         if ($coverChoice === '' && ($keepPhotos || $uploads)) {
             json_response(['error'=>'Elige una foto de portada.'], 422);
         }
-        if ($id === 0 && $coverChoice === '') {
-            json_response(['error'=>'Sube al menos una foto y elige cuál será la portada.'], 422);
+        if ($coverChoice === '') {
+            json_response(['error'=>'Cada plato debe conservar al menos una foto.'], 422);
         }
         $createdPhotos = [];
         $uploadedPaths = [];
@@ -2221,7 +2232,7 @@ try {
             throw $e;
         }
         foreach ($oldPhotos as $oldPath) {
-            if (!in_array($oldPath, $finalPhotos, true)) delete_catalog_photo($oldPath);
+            if (!in_array($oldPath, $finalPhotos, true)) delete_catalog_photo_if_unused($mysqli, $oldPath);
         }
         json_response(['ok'=>true,'id'=>$id,'photo'=>$photo,'photos'=>$finalPhotos]);
     }
@@ -2244,7 +2255,7 @@ try {
         $delete = $mysqli->prepare('DELETE FROM dishes WHERE id=?');
         $delete->bind_param('i', $id);
         $delete->execute();
-        foreach (array_unique($photos) as $path) delete_catalog_photo($path);
+        foreach (array_unique($photos) as $path) delete_catalog_photo_if_unused($mysqli, $path);
         json_response(['ok'=>true]);
     }
 

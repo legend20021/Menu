@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email),
   UNIQUE KEY uq_users_pin (pin)
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS categories (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS categories (
   name VARCHAR(100) NOT NULL,
   sort_order INT UNSIGNED NOT NULL DEFAULT 0,
   active TINYINT(1) NOT NULL DEFAULT 1
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS dishes (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS dishes (
   sort_order INT UNSIGNED NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS dish_photos (
   dish_id INT UNSIGNED NOT NULL,
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS dish_photos (
   PRIMARY KEY (dish_id, photo),
   KEY idx_dish_photos_order (dish_id, sort_order),
   FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE CASCADE
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS dish_categories (
   dish_id INT UNSIGNED NOT NULL,
@@ -50,14 +50,14 @@ CREATE TABLE IF NOT EXISTS dish_categories (
   PRIMARY KEY (dish_id, category_id),
   FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE CASCADE,
   FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS allergens (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
   icon VARCHAR(20) NOT NULL DEFAULT '●',
   description VARCHAR(255) NULL
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS dish_allergens (
   dish_id INT UNSIGNED NOT NULL,
@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS dish_allergens (
   PRIMARY KEY (dish_id, allergen_id),
   FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE CASCADE,
   FOREIGN KEY (allergen_id) REFERENCES allergens(id) ON DELETE CASCADE
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS dish_options (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS dish_options (
   price_cents INT UNSIGNED NOT NULL,
   sort_order INT UNSIGNED NOT NULL DEFAULT 0,
   FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE CASCADE
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS dish_addons (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS dish_addons (
   sort_order INT UNSIGNED NOT NULL DEFAULT 0,
   UNIQUE KEY uq_dish_addon_name (dish_id,name),
   FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE CASCADE
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS dish_pairs (
   dish_id INT UNSIGNED NOT NULL,
@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS dish_pairs (
   PRIMARY KEY (dish_id,pair_dish_id),
   FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE CASCADE,
   FOREIGN KEY (pair_dish_id) REFERENCES dishes(id) ON DELETE CASCADE
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS restaurant_tables (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS restaurant_tables (
   opened_at DATETIME NULL,
   assigned_waiter_id INT UNSIGNED NULL,
   FOREIGN KEY (assigned_waiter_id) REFERENCES users(id) ON DELETE SET NULL
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS reservations (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS reservations (
   KEY idx_reservations_time (reservation_at),
   FOREIGN KEY (table_id) REFERENCES restaurant_tables(id) ON DELETE SET NULL,
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS table_orders (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -135,7 +135,7 @@ CREATE TABLE IF NOT EXISTS table_orders (
   status ENUM('pending','served','cancelled') NOT NULL DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (table_id) REFERENCES restaurant_tables(id) ON DELETE CASCADE
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS events (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -150,13 +150,13 @@ CREATE TABLE IF NOT EXISTS events (
   KEY idx_events_topic_id (topic,id),
   FOREIGN KEY (table_id) REFERENCES restaurant_tables(id) ON DELETE SET NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS settings (
   setting_key VARCHAR(100) PRIMARY KEY,
   setting_value TEXT NULL,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS day_reports (
   record_id VARCHAR(64) NOT NULL PRIMARY KEY,
@@ -166,7 +166,7 @@ CREATE TABLE IF NOT EXISTS day_reports (
   report_json LONGTEXT NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_day_reports_closed_at (closed_at)
-) DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT IGNORE INTO settings (setting_key, setting_value) VALUES
 ('brand_config', '{"name":"","logo":"","tagline":"","welcomeMessage":"Bienvenidos a la mesa","welcomeTitle":"Mediterráneo frente al Mar de Cortés","welcomeDescription":"Confirma tu mesa y cuántos son. Al tocar Iniciar verás la carta completa."}'),

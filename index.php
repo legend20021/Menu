@@ -1362,7 +1362,7 @@ data-topic="mesa-dorada-250y0c4c5h29083z" data-money-format="${{amount_with_comm
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="min-w-0">
                     <h4 class="text-sm font-bold">Fotos del plato</h4>
-                    <p class="text-xs text-on-surface/65">Elige una como portada.</p>
+                    <p class="text-xs text-on-surface/65">Usa el botón de quitar en cada foto y luego guarda los cambios. Conserva al menos una y elige su portada.</p>
                   </div>
                   <label data-photo-upload-label class="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-on-surface px-3.5 text-sm font-bold text-white focus-within:outline-2 focus-within:outline-accent">
                     Agregar fotos<input data-photo-input type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
@@ -1371,7 +1371,7 @@ data-topic="mesa-dorada-250y0c4c5h29083z" data-money-format="${{amount_with_comm
                 <p data-photo-count class="text-xs font-semibold text-on-surface/65">0 de 5 fotos</p>
                 <ul data-photo-list aria-label="Fotos del plato" class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5"></ul>
                 <p data-photo-empty class="rounded-[12px] bg-surface px-3 py-2 text-sm text-on-surface/60">Agrega una o varias fotos. La portada será la principal en la carta.</p>
-                <p class="text-xs text-on-surface/55">JPG, PNG o WebP · hasta 8 MB por foto · 15 MB por carga · máximo 5.</p>
+                <p class="text-xs text-on-surface/55">JPG, PNG o WebP · las fotos grandes se optimizan al seleccionarlas · hasta 8 MB por foto · 15 MB por carga · máximo 5.</p>
               </section>
               <label class="flex flex-col gap-1 text-sm font-semibold">Nombre del plato<input name="name" required maxlength="160" class="h-11 w-full rounded-[12px] border-0 bg-white px-3 text-[0.9375rem] ring-1 ring-on-surface/15 focus:ring-2 focus:ring-accent"></label>
               <label class="flex flex-col gap-1 text-sm font-semibold">Descripción<textarea name="description" rows="3" maxlength="2000" class="w-full rounded-[12px] border-0 bg-white px-3 py-2 text-[0.9375rem] ring-1 ring-on-surface/15 focus:ring-2 focus:ring-accent"></textarea></label>

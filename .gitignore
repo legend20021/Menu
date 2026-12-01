@@ -1,7 +1,15 @@
 .env
 .env.*
+!.env.example
 config.local.php
 *.pem
 *.key
 *.p12
 *.pfx
+# Local-only certificates and operator notes; never commit them.
+/local-only/
+# Runtime uploads live on the server and must not enter source or image builds.
+/imagenes/platos/catalogo/*
+!/imagenes/platos/catalogo/.htaccess
+/imagenes/brand/*
+!/imagenes/brand/.htaccess

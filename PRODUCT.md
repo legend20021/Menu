@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-PHP 8.2 con PDO; compatible con MySQL/MariaDB y PostgreSQL. XAMPP se usa para desarrollo local con MySQL/MariaDB.
+PHP 8.2 con PDO MySQL y MariaDB. El motor de producción definido es MariaDB.
 
 ## Users
 
@@ -23,7 +23,7 @@ Convertir el prototipo “Mesa Dorada” en una plataforma real e interconectada
 
 ## Positioning
 
-Conserva una sola experiencia visual y operativa entre cliente, mesero y administrador, con datos persistentes en MySQL/MariaDB o PostgreSQL y roles separados.
+Conserva una sola experiencia visual y operativa entre cliente, mesero y administrador, con datos persistentes en MariaDB y roles separados.
 
 ## Operating Context
 
@@ -41,7 +41,7 @@ Conserva una sola experiencia visual y operativa entre cliente, mesero y adminis
 - Sugerencias configurables de platos enviadas manualmente a una mesa activa.
 - Umbral configurable de permanencia prolongada con indicador rojo y promedio diario de estancias cerradas.
 - Historial y cierre de jornada.
-- Superusuario inicial: Jonathan2014@gmail.com.
+- Correo del superadministrador inicial configurable con `MD_SUPERADMIN_EMAIL`.
 - Las credenciales se almacenan mediante `password_hash()` y no en texto plano.
 
 ## Brand Commitments
@@ -53,10 +53,9 @@ Conserva una sola experiencia visual y operativa entre cliente, mesero y adminis
 
 ## Evidence on Hand
 
-- [mesa-dorada-offline-v4-55128.html](RECURSOS/mesa-dorada-offline-v4-55128.html)
-- [mesa-dorada-radiografia-7731.md](RECURSOS/mesa-dorada-radiografia-7731.md)
-- [mesa-dorada-guia-meseros-admin-4417.md](RECURSOS/mesa-dorada-guia-meseros-admin-4417.md)
-- [mesa-dorada-guia-8814.md](RECURSOS/mesa-dorada-guia-8814.md)
+- [Radiografía histórica](docs/referencia/historicos/mesa-dorada-radiografia-7731.md)
+- [Guía histórica de navegación](docs/referencia/historicos/mesa-dorada-guia-meseros-admin-4417.md)
+- [Prototipo sin internet (guía)](docs/referencia/historicos/mesa-dorada-guia-8814.md)
 
 ## Product Principles
 

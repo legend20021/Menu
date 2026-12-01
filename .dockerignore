@@ -8,4 +8,10 @@ config.local.php
 *.zip
 node_modules
 vendor
-RECURSOS
+docs/referencia/historicos
+/archive/
+/local-only/
+imagenes/platos/catalogo/*
+!imagenes/platos/catalogo/.htaccess
+imagenes/brand/*
+!imagenes/brand/.htaccess

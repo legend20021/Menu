@@ -4,38 +4,40 @@ declare(strict_types=1);
 $localConfig = __DIR__ . '/config.local.php';
 if (is_file($localConfig)) require $localConfig;
 
-$databaseUrl = getenv('MD_DB_URL') ?: '';
+$databaseUrl = getenv('MD_DB_URL') ?: (getenv('DATABASE_URL') ?: '');
 $databaseUrlParts = $databaseUrl !== '' ? parse_url($databaseUrl) : false;
 $databaseUrlQuery = [];
 if ($databaseUrl !== '') {
     $scheme = is_array($databaseUrlParts) ? strtolower((string)($databaseUrlParts['scheme'] ?? '')) : '';
-    if (!is_array($databaseUrlParts) || !in_array($scheme, ['mysql','postgres','postgresql'], true) ||
+    if (!is_array($databaseUrlParts) || !in_array($scheme, ['mysql','mariadb'], true) ||
         empty($databaseUrlParts['host']) || empty($databaseUrlParts['path'])) {
-        throw new RuntimeException('MD_DB_URL debe incluir un motor compatible, host y nombre de base de datos.');
+        throw new RuntimeException('DATABASE_URL debe ser una URL MySQL/MariaDB con host y nombre de base de datos.');
     }
     parse_str((string)($databaseUrlParts['query'] ?? ''), $databaseUrlQuery);
 }
 
-if (!defined('DB_DRIVER')) {
-    $urlDriver = is_array($databaseUrlParts) && in_array(strtolower((string)($databaseUrlParts['scheme'] ?? '')), ['postgres','postgresql'], true)
-        ? 'pgsql' : 'mysql';
-    define('DB_DRIVER', getenv('DB_DRIVER') ?: (getenv('MD_DB_DRIVER') ?: $urlDriver));
+$configuredDriver = defined('DB_DRIVER')
+    ? strtolower((string)DB_DRIVER)
+    : strtolower((string)(getenv('DB_DRIVER') ?: (getenv('MD_DB_DRIVER') ?: 'mysql')));
+if (!in_array($configuredDriver, ['mysql', 'mariadb'], true)) {
+    throw new RuntimeException('Esta instalación usa MySQL/MariaDB. Configura DB_DRIVER=mysql.');
 }
+if (!defined('DB_DRIVER')) define('DB_DRIVER', 'mysql');
 $urlHost = is_array($databaseUrlParts) ? (string)($databaseUrlParts['host'] ?? '') : '';
 $urlPort = is_array($databaseUrlParts) ? (int)($databaseUrlParts['port'] ?? 0) : 0;
 $urlName = is_array($databaseUrlParts) ? ltrim(rawurldecode((string)($databaseUrlParts['path'] ?? '')), '/') : '';
 $urlUser = is_array($databaseUrlParts) ? rawurldecode((string)($databaseUrlParts['user'] ?? '')) : '';
 $urlPassword = is_array($databaseUrlParts) ? rawurldecode((string)($databaseUrlParts['pass'] ?? '')) : '';
-if (!defined('DB_HOST')) define('DB_HOST', getenv('DB_HOST') ?: (getenv('MD_DB_HOST') ?: ($urlHost !== '' ? $urlHost : '127.0.0.1')));
-if (!defined('DB_PORT')) define('DB_PORT', (int)(getenv('DB_PORT') ?: (getenv('MD_DB_PORT') ?: ($urlPort ?: (DB_DRIVER === 'pgsql' ? 5432 : 3306)))));
-if (!defined('DB_NAME')) define('DB_NAME', getenv('DB_NAME') ?: (getenv('MD_DB_NAME') ?: ($urlName !== '' ? $urlName : 'mesa_dorada')));
-if (!defined('DB_USER')) define('DB_USER', getenv('DB_USER') ?: (getenv('MD_DB_USER') ?: ($urlUser !== '' ? $urlUser : 'root')));
+if (!defined('DB_HOST')) define('DB_HOST', getenv('DB_HOST') ?: (getenv('MD_DB_HOST') ?: $urlHost));
+if (!defined('DB_PORT')) define('DB_PORT', (int)(getenv('DB_PORT') ?: (getenv('MD_DB_PORT') ?: ($urlPort ?: 3306))));
+if (!defined('DB_NAME')) define('DB_NAME', getenv('DB_NAME') ?: (getenv('MD_DB_NAME') ?: $urlName));
+if (!defined('DB_USER')) define('DB_USER', getenv('DB_USER') ?: (getenv('MD_DB_USER') ?: $urlUser));
 $databasePassword = getenv('DB_PASSWORD');
 if ($databasePassword === false) $databasePassword = getenv('MD_DB_PASSWORD');
 if ($databasePassword === false) $databasePassword = getenv('MD_DB_PASS');
 if ($databasePassword === false) $databasePassword = $urlPassword;
 if (!defined('DB_PASS')) define('DB_PASS', $databasePassword === false ? '' : $databasePassword);
-if (!defined('SUPERADMIN_EMAIL')) define('SUPERADMIN_EMAIL', getenv('MD_SUPERADMIN_EMAIL') ?: 'Jonathan2014@gmail.com');
+if (!defined('SUPERADMIN_EMAIL')) define('SUPERADMIN_EMAIL', getenv('MD_SUPERADMIN_EMAIL') ?: 'admin@example.com');
 if (!defined('SUPERADMIN_PASSWORD')) define('SUPERADMIN_PASSWORD', getenv('MD_SUPERADMIN_PASSWORD') ?: '');
 
 require_once __DIR__ . '/database-connection.php';
@@ -43,44 +45,37 @@ require_once __DIR__ . '/database-connection.php';
 function db(): DatabaseConnection {
     static $db = null;
     if ($db instanceof DatabaseConnection) return $db;
-    if (!in_array(DB_DRIVER, ['mysql', 'pgsql'], true)) {
-        throw new RuntimeException('DB_DRIVER debe ser mysql o pgsql.');
+    if (DB_HOST === '' || DB_NAME === '' || DB_USER === '' || DB_PASS === '') {
+        throw new RuntimeException('Configura DB_HOST, DB_NAME, DB_USER y DB_PASSWORD para conectar MySQL/MariaDB del servidor.');
     }
-    if (!in_array(DB_DRIVER, PDO::getAvailableDrivers(), true)) {
-        throw new RuntimeException('El controlador PDO ' . DB_DRIVER . ' no está habilitado en PHP.');
+    if (!in_array('mysql', PDO::getAvailableDrivers(), true)) {
+        throw new RuntimeException('El controlador PDO mysql no está habilitado en PHP.');
     }
-    $dsn = DB_DRIVER === 'pgsql'
-        ? 'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME
-        : 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4';
+    $dsn = 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4';
     $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
     ];
-    $sslMode = strtoupper((string)(getenv('DB_SSL_MODE') ?: (getenv('MD_DB_SSL_MODE') ?: ($databaseUrlQuery['ssl-mode'] ?? ''))));
+    $sslMode = strtoupper((string)(getenv('DB_SSL_MODE') ?: (getenv('MD_DB_SSL_MODE') ?: ($databaseUrlQuery['ssl-mode'] ?? ($databaseUrlQuery['sslmode'] ?? '')))));
     $sslCa = getenv('DB_SSL_CA') ?: (getenv('MD_DB_SSL_CA') ?: '');
-    $isTiDBCloud = preg_match('/(^|\.)tidbcloud\.com$/i', DB_HOST) === 1;
-    if ($sslMode === '' && ($sslCa !== '' || $isTiDBCloud)) $sslMode = 'REQUIRED';
+    if ($sslMode === 'REQUIRE') $sslMode = 'REQUIRED';
     if ($sslMode !== '' && $sslMode !== 'REQUIRED') {
-        throw new RuntimeException('DB_SSL_MODE solo admite REQUIRED en conexiones MySQL.');
+        throw new RuntimeException('DB_SSL_MODE solo admite REQUIRED en conexiones MySQL/MariaDB.');
     }
-    if ($sslMode === 'REQUIRED' && DB_DRIVER !== 'mysql') {
-        throw new RuntimeException('DB_SSL_MODE=REQUIRED está disponible para conexiones MySQL.');
-    }
-    if (DB_DRIVER === 'mysql' && $sslMode === 'REQUIRED') {
+    if ($sslMode === 'REQUIRED') {
         if (!defined('PDO::MYSQL_ATTR_SSL_CA') || !defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
             throw new RuntimeException('La conexión TLS requiere pdo_mysql con soporte de verificación SSL.');
         }
         if ($sslCa === '' || !is_file($sslCa) || !is_readable($sslCa)) {
-            throw new RuntimeException('La conexión MySQL/TiDB Cloud requiere un archivo CA legible en DB_SSL_CA.');
+            throw new RuntimeException('La conexión MySQL/MariaDB requiere un archivo CA legible en DB_SSL_CA.');
         }
         $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
         $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
     }
     $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
-    $db = new DatabaseConnection($pdo, DB_DRIVER);
-    if (DB_DRIVER === 'pgsql') $db->query("SET TIME ZONE 'UTC'");
-    else $db->query("SET time_zone = '+00:00'");
+    $db = new DatabaseConnection($pdo);
+    $db->query("SET time_zone = '+00:00'");
     return $db;
 }
 

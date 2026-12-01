@@ -4,22 +4,12 @@ declare(strict_types=1);
 require __DIR__ . '/config.php';
 $mysql = db();
 
-$schemaFile = DB_DRIVER === 'pgsql' ? 'database.postgresql.sql' : 'database.sql';
-$sql = file_get_contents(__DIR__ . '/' . $schemaFile);
+$schemaFile = __DIR__ . '/database/schema.mysql.sql';
+$sql = file_get_contents($schemaFile);
 if (!is_string($sql)) throw new RuntimeException('No se pudo leer el esquema ' . $schemaFile . '.');
 foreach (array_filter(array_map('trim', explode(';', $sql))) as $statement) {
     if (stripos($statement, 'CREATE DATABASE') === 0 || stripos($statement, 'USE ') === 0) continue;
     $mysql->query($statement);
-}
-
-if (DB_DRIVER === 'pgsql') {
-    $mysql->query('CREATE OR REPLACE FUNCTION mesa_dorada_touch_updated_at() RETURNS trigger
-        LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at = CURRENT_TIMESTAMP AT TIME ZONE \'UTC\'; RETURN NEW; END; $$');
-    foreach (['dishes', 'reservations', 'settings'] as $table) {
-        $mysql->query('DROP TRIGGER IF EXISTS ' . $table . '_touch_updated_at ON ' . $table);
-        $mysql->query('CREATE TRIGGER ' . $table . '_touch_updated_at BEFORE UPDATE ON ' . $table . '
-            FOR EACH ROW EXECUTE FUNCTION mesa_dorada_touch_updated_at()');
-    }
 }
 
 $hiddenColumn = $mysql->query("SHOW COLUMNS FROM dishes LIKE 'hidden'");
@@ -41,7 +31,7 @@ if (!$check->get_result()->fetch_assoc()) {
     }
     $hash = password_hash(SUPERADMIN_PASSWORD, PASSWORD_DEFAULT);
     $stmt = $mysql->prepare('INSERT INTO users (name,email,password_hash,role,color,active) VALUES (?,?,?,?,?,1)');
-    $name = 'Jonathan';
+    $name = 'Administrador';
     $role = 'superadmin';
     $color = '#16343D';
     $stmt->bind_param('sssss', $name, $email, $hash, $role, $color);
@@ -279,4 +269,4 @@ foreach ($settings as $key => $value) {
     $stmt->execute();
 }
 
-echo "Instalación completada. Superadministrador: Jonathan2014@gmail.com";
+echo "Instalación completada. Superadministrador: " . $email;

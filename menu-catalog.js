@@ -18,6 +18,27 @@
     if (!response.ok) throw new Error(result.error || 'No se pudo completar la solicitud.');
     return result;
   };
+  const optimizePhoto = async (file) => {
+    if (typeof createImageBitmap !== 'function') return file;
+    const bitmap = await createImageBitmap(file);
+    try {
+      if (bitmap.width * bitmap.height > 40000000) {
+        throw new Error('La imagen tiene demasiados píxeles para procesarla en este dispositivo.');
+      }
+      const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1 && file.size <= 400 * 1024) return file;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const optimized = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82));
+      if (!optimized || optimized.size >= file.size) return file;
+      const name = file.name.replace(/\.[^.]+$/, '') + '.webp';
+      return new File([optimized], name, { type: 'image/webp', lastModified: file.lastModified });
+    } finally {
+      bitmap.close();
+    }
+  };
 
   function applyPublicBrand(settings) {
     let brand;
@@ -466,6 +487,7 @@
     #photos = [];
     #coverId = '';
     #nextPhotoId = 0;
+    #photoGeneration = 0;
 
     connectedCallback() {
       this.#ac = new AbortController();
@@ -478,6 +500,7 @@
 
     disconnectedCallback() {
       this.#ac?.abort();
+      this.#photoGeneration++;
       this.#releasePhotoPreviews();
     }
 
@@ -705,10 +728,24 @@
         image.className = 'size-full object-cover';
         const badge = text('span', `absolute inset-x-1 bottom-1 truncate rounded-full px-1.5 py-0.5 text-center text-[0.625rem] font-bold text-white ${photo.key === this.#coverId ? 'bg-on-surface' : 'bg-black/45'}`, photo.key === this.#coverId ? 'Portada' : 'Elegir portada');
         select.append(image, badge);
-        const remove = text('button', 'absolute end-1 top-1 inline-flex size-7 items-center justify-center rounded-full bg-white/95 text-lg font-bold leading-none text-[#8F2E10] shadow-md hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent', '×');
+        const remove = document.createElement('button');
         remove.type = 'button';
+        remove.className = 'absolute end-1 top-1 inline-flex size-11 items-center justify-center rounded-full bg-white text-[#8F2E10] shadow-md ring-1 ring-black/10 hover:bg-[#FFF3EF] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent';
         remove.dataset.removeImage = photo.key;
-        remove.setAttribute('aria-label', 'Quitar foto');
+        remove.setAttribute('aria-label', 'Quitar esta foto del plato');
+        remove.title = 'Quitar esta foto';
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        icon.setAttribute('viewBox', '0 0 24 24');
+        icon.setAttribute('aria-hidden', 'true');
+        icon.classList.add('size-5');
+        const iconPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        iconPath.setAttribute('d', 'M18 6 6 18M6 6l12 12');
+        iconPath.setAttribute('fill', 'none');
+        iconPath.setAttribute('stroke', 'currentColor');
+        iconPath.setAttribute('stroke-linecap', 'round');
+        iconPath.setAttribute('stroke-width', '2');
+        icon.append(iconPath);
+        remove.append(icon);
         item.append(select, remove);
         return item;
       }));
@@ -725,6 +762,7 @@
       const dialog = this.querySelector('[data-catalog-editor]');
       const form = this.querySelector('[data-catalog-form]');
       if (!dialog || !form) return;
+      this.#photoGeneration++;
       form.reset();
       this.#releasePhotoPreviews();
       this.#nextPhotoId = 0;
@@ -753,39 +791,66 @@
       form.elements.name.focus({ preventScroll: true });
     }
 
-    #onChange(event) {
+    async #onChange(event) {
       if (!event.target.matches('[data-photo-input]')) return;
       const form = this.querySelector('[data-catalog-form]');
       const error = form.querySelector('[data-editor-error]');
+      const dialog = this.querySelector('[data-catalog-editor]');
+      const input = event.target;
+      const submit = form.querySelector('button[type=submit]');
+      const generation = ++this.#photoGeneration;
+      const files = Array.from(input.files || []);
       const issues = [];
-      Array.from(event.target.files || []).forEach((file) => {
-        if (this.#photos.length >= 5) {
-          issues.push('Puedes guardar máximo 5 fotos por plato.');
-          return;
+      input.value = '';
+      error.hidden = true;
+      input.disabled = true;
+      submit.disabled = true;
+      submit.textContent = 'Optimizando fotos…';
+      try {
+        for (const original of files) {
+          if (generation !== this.#photoGeneration || !dialog.open) return;
+          if (this.#photos.length >= 5) {
+            issues.push('Puedes guardar máximo 5 fotos por plato.');
+            continue;
+          }
+          if (!['image/jpeg', 'image/png', 'image/webp'].includes(original.type)) {
+            issues.push('Usa archivos JPG, PNG o WebP.');
+            continue;
+          }
+          if (original.size > 8 * 1024 * 1024) {
+            issues.push('Cada foto debe pesar 8 MB o menos.');
+            continue;
+          }
+          let file;
+          try {
+            file = await optimizePhoto(original);
+          } catch {
+            if (generation !== this.#photoGeneration || !dialog.open) return;
+            issues.push('No se pudo procesar una imagen. Vuelve a guardarla como JPG, PNG o WebP.');
+            continue;
+          }
+          if (generation !== this.#photoGeneration || !dialog.open) return;
+          const uploadBytes = this.#photos.reduce((total, photo) => total + (photo.file?.size || 0), 0);
+          if (uploadBytes + file.size > 15 * 1024 * 1024) {
+            issues.push('El total de las fotos nuevas no puede superar 15 MB por carga.');
+            continue;
+          }
+          const key = `upload:${this.#nextPhotoId++}`;
+          this.#photos.push({ key, uploadKey: key.slice(7), src: URL.createObjectURL(file), file });
+          if (!this.#coverId) this.#coverId = key;
         }
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-          issues.push('Usa archivos JPG, PNG o WebP.');
-          return;
+      } finally {
+        if (generation === this.#photoGeneration) {
+          submit.disabled = false;
+          submit.textContent = 'Guardar plato';
+          this.#renderPhotos(form);
         }
-        if (file.size > 8 * 1024 * 1024) {
-          issues.push('Cada foto debe pesar 8 MB o menos.');
-          return;
-        }
-        const uploadBytes = this.#photos.reduce((total, photo) => total + (photo.file?.size || 0), 0);
-        if (uploadBytes + file.size > 15 * 1024 * 1024) {
-          issues.push('El total de las fotos nuevas no puede superar 15 MB por carga.');
-          return;
-        }
-        const key = `upload:${this.#nextPhotoId++}`;
-        this.#photos.push({ key, uploadKey: key.slice(7), src: URL.createObjectURL(file), file });
-        if (!this.#coverId) this.#coverId = key;
-      });
-      event.target.value = '';
+      }
+      if (generation !== this.#photoGeneration || !dialog.open) return;
       if (issues.length) {
         error.textContent = [...new Set(issues)].join(' ');
         error.hidden = false;
       }
-      this.#renderPhotos(form);
     }
 
     #onClick(event) {
@@ -802,6 +867,12 @@
       }
       if (target.matches('[data-remove-image]')) {
         const photo = this.#photos.find((item) => item.key === target.dataset.removeImage);
+        if (photo && this.#photos.length === 1) {
+          const error = this.querySelector('[data-editor-error]');
+          error.textContent = 'Cada plato debe conservar al menos una foto. Agrega otra antes de quitar esta.';
+          error.hidden = false;
+          return;
+        }
         if (photo?.file) URL.revokeObjectURL(photo.src);
         this.#photos = this.#photos.filter((item) => item.key !== target.dataset.removeImage);
         if (this.#coverId === target.dataset.removeImage) this.#coverId = this.#photos[0]?.key || '';
